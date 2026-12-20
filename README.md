@@ -9,7 +9,7 @@ Trade stock tokens on Robinhood Chain from a private balance. Notes only your ke
 This repository is the working code behind https://oblum.xyz.
 
 - **What runs today:** key creation and encrypted backup in the browser, the proof check on `/verify` (a real proof checked by the verifier code through a call to Robinhood Chain), prices and pool data read from the chain, and every page. The whole app has been run end to end on a local fork of Robinhood Chain.
-- **What is not open yet:** the contracts are written and tested but **not deployed**. Nothing can be deposited. The domain does not serve the site yet.
+- **What is not open yet:** the contracts are written and tested but **not deployed**. Nothing can be deposited.
 - **What stays public, always:** who deposited, who was paid, who sent each transaction, every amount and every time. Without a relayer your own wallet sends the trade, so it is visible; the relayer program is here, but nobody runs one yet. With few users, amounts and times can be enough to connect a deposit to a withdrawal.
 - **How money is checked on the way in:** the publisher looks at who paid for a deposit, and for a one-time address at everyone who sent tokens to it, against a list of blocked addresses. A list can miss somebody. The result of a trade needs no second check, because the contract refuses a fill more than 3% away from the Chainlink price and uses only one named Uniswap pool per asset.
 - **How funds can be lost:** a bug in the contracts or the proofs, losing both the browser data and the backup, or an issuer freezing or burning a stock token. Deposit limits start small for this reason.

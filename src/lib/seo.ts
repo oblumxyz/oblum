@@ -3,7 +3,7 @@ import { BRAND, CHAIN, hasGithub } from "@/config/brand";
 import { statusSentence } from "@/config/contracts";
 
 /** Share image version: bump when src/app/opengraph-image.jpg changes. */
-export const OG_V = "5b9d6232";
+export const OG_V = "8b60c059";
 export const OG_ALT = `${BRAND.name}: a private balance for stock tokens on Robinhood Chain.`;
 
 export const HOME_TITLE = `${BRAND.name} | A private balance for stock tokens on Robinhood Chain`;

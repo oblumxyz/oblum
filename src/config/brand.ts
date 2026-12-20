@@ -5,8 +5,8 @@
 /** Contract address of $OBLUM on Robinhood Chain. "TBA" until the token exists. */
 const CA: string = "TBA";
 
-/** True once the domain serves this site. While false, pages carry noindex. 18 Dec 2026: oblum.xyz is not registered yet. */
-export const DOMAIN_LIVE = false;
+/** True once the domain serves this site. While false, pages carry noindex. Live since 19 Dec 2026. */
+export const DOMAIN_LIVE = true;
 
 export const isAddress = (v: string): v is `0x${string}` => /^0x[0-9a-fA-F]{40}$/.test(v);
 
@@ -14,8 +14,8 @@ const NAME = "OBLUM";
 /** Shown upper case everywhere. The only place the ticker is written. */
 const TICKER = "OBLUM";
 const DOMAIN = "oblum.xyz";
-/** X account of the project; not created yet, so empty: hides X links, twitter:site and sameAs. */
-const X_HANDLE: string = "";
+/** X account of the project. Empty hides X links, twitter:site and sameAs. */
+const X_HANDLE: string = "oblumxyz";
 
 export const BRAND = {
   name: NAME,
@@ -35,8 +35,8 @@ export const BRAND = {
   x: X_HANDLE ? `https://x.com/${X_HANDLE}` : "",
   hasX: X_HANDLE.length > 0,
   xHandle: X_HANDLE ? `@${X_HANDLE}` : "",
-  /** Public source repository: none announced yet, so empty (hides the footer link, sameAs and the llms.txt source line). */
-  github: "" as string,
+  /** Public source repository. Empty hides the footer link, sameAs and the llms.txt source line. */
+  github: "https://github.com/oblumxyz/oblum" as string,
   ca: CA,
 } as const;
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Brand art. Until the owner sends files, everything is drawn from the OBLUM lettering in src/config/letters.ts.
+// Brand art. The mark and the lettering are paths in src/config/letters.ts.
 //   node scripts/make-assets.mjs                 public/brand/*.webp from the drawn mark (kept if present; --redraw replaces them),
 //                                                then the favicon set and the share image; prints OG_V for src/lib/seo.ts
 //   node scripts/make-assets.mjs --from <dir>    first converts the owner's originals (never edited): <dir>/OBLUM.png, the mark on
@@ -47,7 +47,7 @@ const crop = (keep) => {
 await crop(0.82).resize(192, 192).png().toFile(p("src/app/icon.png"));
 await crop(0.82).resize(180, 180).png().toFile(p("src/app/apple-icon.png"));
 
-// favicon.ico with 16, 32 and 48 px PNG images. Small sizes are cropped tight so the ring fills the square.
+// favicon.ico with 16, 32 and 48 px PNG images. Small sizes are cropped tight so the mark fills the square.
 const sizes = [16, 32, 48];
 const tight = await crop(0.68).png().toBuffer();
 const pngs = await Promise.all(sizes.map((s) => sharp(tight).resize(s, s, { kernel: "lanczos3" }).sharpen({ sigma: 0.6 }).ensureAlpha().png().toBuffer()));
