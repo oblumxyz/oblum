@@ -30,6 +30,16 @@ export function show(v: bigint | string | null | undefined, decimals: number, di
 export const TRADE_FEE = (amount: bigint) => (amount * 250n + 999_999n) / 1_000_000n;
 export const EXIT_FEE = (amount: bigint) => (amount * 50n + 9_999n) / 10_000n;
 
+/** 8-decimal USDG price of one whole token from sqrtPriceX96. */
+export function poolPrice8(sqrt: bigint, tokenIsZero: boolean, decimals: number): bigint {
+  if (sqrt <= 0n) return 0n;
+  const q = sqrt * sqrt; // price of token0 in token1, 192 fractional bits
+  const whole = 10n ** BigInt(decimals);
+  const raw = tokenIsZero ? (q * whole) >> 192n : (whole << 192n) / q; // USDG units (6 decimals) with rounding down
+  if (raw === 0n) return 0n;
+  return (tokenIsZero ? (q * whole * 100n) >> 192n : ((whole * 100n) << 192n) / q);
+}
+
 /** What a swap should bring at the current Uniswap prices, after OBLUM's fee and the pools' fees. Price impact is not in it. */
 export function estimateOut(a: Asset, b: Asset, amount: bigint, price: (s: string) => bigint | null, relayFee = 0n): bigint | null {
   const pa = a.symbol === "USDG" ? 10n ** 8n : price(a.symbol);

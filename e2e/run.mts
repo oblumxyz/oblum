@@ -129,7 +129,22 @@ async function trade(v: V, from: string, to: string, amount: string, o: { cross?
   await T(v, "trade-cross").setChecked(Boolean(o.cross));
   await T(v, "use-relayer").setChecked(o.relay !== false);
   await T(v, "trade-go").click();
-  return o.wait === false ? { state: "", line: "" } : settled(v);
+  if (o.wait === false) {
+    for (let k = 0; k < 3; k++) {
+      await v.page.waitForFunction(() => /Handed to the relayer|press Trade again/.test(document.querySelector('[data-testid="action-status"]')?.textContent ?? ""), undefined, { timeout: 90_000 });
+      if (!/press Trade again/.test(await T(v, "action-status").last().innerText())) break;
+      await T(v, "trade-go").click();
+      await v.page.waitForTimeout(300);
+    }
+    return { state: "", line: "" };
+  }
+  let r = await settled(v);
+  // The price moved since the snapshot: the form shows the new number and wants another click.
+  for (let k = 0; k < 3 && /press Trade again/.test(r.line); k++) {
+    await T(v, "trade-go").click();
+    r = await settled(v);
+  }
+  return r;
 }
 const keeper = (args: string[]) =>
   execFileSync("npx", ["tsx", "keeper/associate.mts", ...args], { encoding: "utf8", env: { ...process.env, ...S.env, NODE_OPTIONS: "--conditions=react-server", OBLUM_BLOCKED_FILE: join(dir, "blocked.txt"), OBLUM_REVIEWED_FILE: join(dir, "reviewed.txt"), OBLUM_PUBLISHER_KEY_FILE: join(dir, "publisher.key"), OBLUM_WAIT_BLOCKS: "0" } });
@@ -227,6 +242,39 @@ ok("the change stayed", /^160$/.test(await shows(A, "bal-USDG", /^160$/)));
 r = await trade(A, "USDG", "WETH", "30", { relay: false });
 ok("trade 30 USDG for WETH sent by the wallet", r.state === "done", r.line);
 await shows(A, "bal-USDG", /^130$/);
+
+/* ---------- the minimum of an order never comes from the snapshot ---------- */
+{
+  const sentBefore = sent.alice.length;
+  const relayed = () => requests.filter((q) => /:7322\/order/.test(q.url)).length;
+  const ordersBefore = relayed();
+  // An old snapshot: NVDA 10% cheaper than the pool says now, so the screen promises too much.
+  const old = async (route: any) => {
+    const res = await route.fetch();
+    const j = await res.json();
+    const x = j.assets.find((y: any) => y.symbol === "NVDA");
+    x.poolPrice = ((BigInt(x.poolPrice) * 9n) / 10n).toString();
+    await route.fulfill({ response: res, json: j });
+  };
+  await A.page.route("**/api/state", old);
+  await T(A, "tab-Trade").click();
+  await pick(A, "USDG");
+  await T(A, "trade-amount").fill("5");
+  await T(A, "trade-out").locator('[data-asset="NVDA"]').click();
+  await A.page.waitForTimeout(22_000); // one round of the state poll
+  await T(A, "trade-go").click();
+  const moved = await settled(A);
+  ok("an old price on the screen: the new minimum is shown and another click is asked for", moved.state === "fail" && /press Trade again/.test(moved.line), moved.line);
+  // Now the pools cannot be read at all.
+  const blind = (route: any) => (/3850c7bd/.test(route.request().postData() ?? "") ? route.abort() : route.fallback());
+  await A.page.route("**/*", blind);
+  await T(A, "trade-go").click();
+  const unread = await settled(A);
+  ok("no fresh price: the trade is refused instead of using the snapshot", unread.state === "fail" && /could not be read/.test(unread.line), unread.line);
+  ok("nothing was signed or handed over in either case", sent.alice.length === sentBefore && relayed() === ordersBefore);
+  await A.page.unroute("**/*", blind);
+  await A.page.unroute("**/api/state", old);
+}
 
 /* ---------- matching ---------- */
 const C = await visitor("carol", carol);
@@ -367,8 +415,10 @@ const X = await (await browser.newContext()).newPage();
 await X.goto(`${SITE}/verify`);
 await seen(X, "verify-latest").click();
 await seen(X, "tx-result").waitFor({ timeout: 60_000 });
+// The result is drawn first and the changed proof is asked about after it, so its row arrives a moment later.
+await X.waitForFunction(() => /number changed/.test(document.querySelector('[data-testid="tx-result"]')?.textContent ?? ""), undefined, { timeout: 30_000 }).catch(() => undefined);
 const res = await seen(X, "tx-result").innerText();
-ok("a real private swap verifies with one click", /Accepted by the verifier contract/.test(res) && /Bound to this exact order\s*Yes/.test(res) && /number changed\s*Refused/.test(res));
+ok("a real private swap verifies with one click", /Accepted by the verifier contract/.test(res) && /Bound to this exact order\s*Yes/.test(res) && /number changed\s*Refused/.test(res), res.replace(/\s+/g, " ").slice(0, 260));
 ok("the market saw the shared account", res.toLowerCase().includes(CFG.executor.toLowerCase()) && !res.toLowerCase().includes(alice.toLowerCase()));
 await seen(X, "vtab-proof").click();
 await seen(X, "proof-make").click();

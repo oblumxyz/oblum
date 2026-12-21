@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import type { Abi } from "viem";
 import { bySymbol } from "@/config/assets";
 import { CONTRACTS, assertOpen, depositsOpen } from "@/config/contracts";
-import { EXECUTOR_ABI } from "@/lib/abi";
-import { EXIT_FEE, TRADE_FEE, estimateOut, exact, parseAmount, pathOfSwap, show } from "@/lib/app/amounts";
+import { EXECUTOR_ABI, V3_POOL_ABI } from "@/lib/abi";
+import { EXIT_FEE, TRADE_FEE, exact, parseAmount, pathOfSwap, show } from "@/lib/app/amounts";
 import { freshFeed, makeExit, makeSwap, poolEvents, relayerInfo, sendToRelayer, swapResult, tryCall, type RelayerInfo } from "@/lib/app/orders";
+import { LowerQuote, freshQuote, quote, type Quote } from "@/lib/app/quote";
 import { read, waitForReceipt } from "@/lib/client";
 import { RELAYER_URL, STOCK_HOURS } from "@/lib/copy";
 import { assertUnused, entrySecrets, exitAddress, open, type Note } from "@/lib/zk/notes";
@@ -78,6 +79,7 @@ export function Trade() {
   const [slip, setSlip] = useState("1");
   const [cross, setCross] = useState(false);
   const [viaRelay, setVia] = useState(true);
+  const [lower, setLower] = useState<{ key: string; now: Quote } | null>(null);
   const { log, run, busy } = useAction();
   const note = n.notes.find((x) => String(x.commitment) === id && x.spent === "no") as Note | undefined;
   const a = note ? bySymbol(note.asset)! : null;
@@ -89,9 +91,13 @@ export function Trade() {
   const useRelay = Boolean(relay && viaRelay);
   const relayFee = useRelay && a ? BigInt(relay!.fees[a.symbol] ?? "0") : 0n;
   const price = useMemo(() => (s: string) => { const p = n.state?.assets.find((x) => x.symbol === s)?.poolPrice; return p ? BigInt(p) : null; }, [n.state]);
-  const est = a && amount ? estimateOut(a, b, amount, price, relayFee) : null;
   const bps = BigInt(Math.round((Number(slip) || 0) * 100));
-  const least = est !== null && bps > 0n && bps <= 300n ? (est * (10_000n - bps)) / 10_000n : null;
+  const ask = a && amount ? { a, b, amount, relayFee, bps } : null;
+  // A newer, lower number from a refused click replaces the snapshot's until the order changes.
+  const key = `${id} ${target} ${amount} ${bps} ${useRelay}`;
+  const shown = lower?.key === key ? lower.now : ask ? quote(ask, price) : null;
+  const est = shown?.est ?? null;
+  const least = shown?.least ?? null;
   const ready = note && amount && amount > 0n && amount <= note.value && least && (useRelay || w.onChain);
 
   const go = () =>
@@ -105,10 +111,15 @@ export function Trade() {
       const pre = entrySecrets(master, scope, index).precommitment;
       assertUnused(pre, index, poolEvents(feed.pools[target]), n.records, scope);
       const exit = exitAddress(master, scope, index);
+      if (cross) await Promise.all([a!, b].map((t) => read({ to: CONTRACTS.executor, abi: EXECUTOR_ABI as Abi, fn: "checkCrossPrice", args: [t.address] }))).catch(() => undefined);
+      say("Reading the price again");
+      const fresh = await freshQuote(ask!, least!, async (pool) => (await read<readonly [bigint]>({ to: pool, abi: V3_POOL_ABI as Abi, fn: "slot0" }))[0]).catch((e) => {
+        if (e instanceof LowerQuote) setLower({ key, now: e.now });
+        throw e;
+      });
       // Written down before the order leaves this page: an order that lands late still belongs to this number.
       n.write({ scope: scope.toString(), index, exit });
-      if (cross) await Promise.all([a!, b].map((t) => read({ to: CONTRACTS.executor, abi: EXECUTOR_ABI as Abi, fn: "checkCrossPrice", args: [t.address] }))).catch(() => undefined);
-      const { order, call } = await makeSwap({ note: note!, amount: amount!, out: target, minOut: least!, path: pathOfSwap(a!, b), precommitment: pre, exit, allowCross: cross, relayer: useRelay ? relay!.relayer : undefined, relayFee }, master, say);
+      const { order, call } = await makeSwap({ note: note!, amount: amount!, out: target, minOut: fresh.least, path: pathOfSwap(a!, b), precommitment: pre, exit, allowCross: cross, relayer: useRelay ? relay!.relayer : undefined, relayFee }, master, say);
       let hash: string;
       if (useRelay) {
         say(cross ? `Handed to the relayer, which looks ${relay!.crossWindowSec} seconds for an opposite order` : "Handed to the relayer");
@@ -124,6 +135,7 @@ export function Trade() {
       n.refresh();
       setText("");
       setId("");
+      setLower(null);
       return { line: `Traded ${exact(amount!, a!.decimals)} ${a!.symbol}. The ${b.symbol} is a new note of yours.`, tx: hash };
     });
 

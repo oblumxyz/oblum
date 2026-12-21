@@ -4,6 +4,7 @@ import { ASSETS, USDG } from "@/config/assets";
 import { BRAND, isAddress } from "@/config/brand";
 import { CONTRACTS, contractsLive } from "@/config/contracts";
 import { ERC20_ABI, FEED_ABI, FEE_ABI, POOL_ABI, TIMELOCK_ABI, V3_POOL_ABI, VAULT_ABI } from "@/lib/abi";
+import { poolPrice8 } from "@/lib/app/amounts";
 import { rpcBatch } from "@/lib/feeds/rpc";
 import { snapshot } from "@/lib/server/snapshot";
 import { allEvents, countsOf, shape } from "@/lib/server/events";
@@ -56,16 +57,7 @@ export type State = {
   token: { supply: string | null } | null;
 };
 
-/** 8-decimal USDG price of one whole token from sqrtPriceX96. */
-export function poolPrice8(sqrt: bigint, tokenIsZero: boolean, decimals: number): bigint {
-  const q = sqrt * sqrt; // price of token0 in token1, 192 fractional bits
-  const whole = 10n ** BigInt(decimals);
-  const raw = tokenIsZero ? (q * whole) >> 192n : (whole << 192n) / q; // USDG units (6 decimals) with rounding down
-  if (raw === 0n) return 0n;
-  return (tokenIsZero ? (q * whole * 100n) >> 192n : ((whole * 100n) << 192n) / q);
-}
-
-/** Pages print when it was read (`at`). */
+/** For showing only: up to two minutes old, and pages print when it was read (`at`). Never take a limit of an order from it. */
 export const getState = snapshot(build, 15_000, 120_000);
 
 async function build(): Promise<State> {

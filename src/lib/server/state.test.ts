@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { poolPrice8 } from "./state";
+import { poolPrice8 } from "@/lib/app/amounts";
 import { readProof } from "./proofs";
 
 test("pool price is right on both sides of a pair", () => {
