@@ -38,7 +38,7 @@ export default function FeesPage() {
       <Block title="Where the fees go">
         <Rows
           items={[
-            { title: "50% burns OBLUM", body: "Each asset collected for this is put up for sale in lots. Anyone can buy a lot with OBLUM; the price falls with time until somebody takes it, and the OBLUM paid is burned in the same transaction. It starts once the token exists. Until then this half waits in the fee contract." },
+            { title: "50% burns OBLUM", body: "Each asset collected for this is put up for sale in lots. Anyone can buy a lot with OBLUM; the price falls with time until somebody takes it, and the OBLUM paid is burned in the same transaction. It starts once the token has been named to the contract through the timelock. Until then this half waits in the fee contract." },
             { title: "25% insurance", body: "Sent to an address kept for losses. It is an address run by the team, not a policy: it holds only what fees bring in, and no payout is promised." },
             { title: "25% treasury", body: "Pays for the work, the publisher and later a relayer." },
           ]}

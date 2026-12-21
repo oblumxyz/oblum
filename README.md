@@ -133,7 +133,7 @@ The site offers to add it when you connect.
 
 ## Token
 
-$OBLUM is the OBLUM token on Robinhood Chain. Contract address: announced on https://oblum.xyz at launch. It has no promised value. Nothing here needs it. Half of the fees is sold for $OBLUM and the $OBLUM paid is burned, starting when the token exists. A fee discount and a say in which assets are added are Concept: not built.
+$OBLUM is the OBLUM token on Robinhood Chain. Contract address: `0x999c4bb316AE48174733cB0c58869Edb467FAcA3`. This is its only address; it is also shown on https://oblum.xyz/token. It has no promised value. Nothing here needs it. Half of the fees is sold for $OBLUM and the $OBLUM paid is burned, starting once the token has been named to the contract through the timelock. A fee discount and a say in which assets are added are Concept: not built.
 
 ## Deploy your own
 

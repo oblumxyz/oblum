@@ -3,7 +3,7 @@
 // explorer link derive from it. Anything that is not a 0x + 40 hex address is treated as "not launched yet".
 
 /** Contract address of $OBLUM on Robinhood Chain. "TBA" until the token exists. */
-const CA: string = "TBA";
+const CA: string = "0x999c4bb316AE48174733cB0c58869Edb467FAcA3";
 
 /** True once the domain serves this site. While false, pages carry noindex. Live since 19 Dec 2026. */
 export const DOMAIN_LIVE = true;

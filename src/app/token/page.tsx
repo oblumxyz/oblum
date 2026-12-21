@@ -32,7 +32,7 @@ export default function TokenPage() {
         <Block title="Token features">
           <Rows
             items={[
-              { title: "Burn from fees", body: "In the contracts: half of all fees is sold for $OBLUM, and the $OBLUM paid is burned. It begins when the token exists and has been named through the timelock." },
+              { title: "Burn from fees", body: `In the contracts: half of all fees is sold for $OBLUM, and the $OBLUM paid is burned. ${TOKEN.isLive ? "It has not started: the token still has to be named to the contract through the timelock." : "It begins when the token exists and has been named through the timelock."}` },
               { title: "Fee discount for holders (Concept)", body: "Not built and not in the contracts." },
               { title: "A say in which assets are added (Concept)", body: "Not built." },
             ]}
