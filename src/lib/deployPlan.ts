@@ -3,8 +3,8 @@ import { ASSETS, MAX_PRICE_AGE, SWAP_ROUTER, WETH, crossMaxAge } from "@/config/
 import { VAULT_ABI } from "@/lib/abi";
 
 /*
- * The fifteen transactions that put OBLUM on a chain, in order, from one account. Used by the local deploy page and by the anvil
- * script, so both send the same bytes. Contracts name each other by address, which is known beforehand from the sender's nonce.
+ * The fifteen transactions that put OBLUM on a chain, in order, from one account. Used by
+ * scripts/deploy-plan.mts, the explorer kit and the end-to-end run, so all of them use the same bytes. Contracts name each other by address, which is known beforehand from the sender's nonce.
  */
 export type Roles = { owner: `0x${string}`; publisher: `0x${string}`; insurance: `0x${string}`; treasury: `0x${string}` };
 export type Step = { name: string; contract: string | null; address: `0x${string}`; data: `0x${string}`; args: `0x${string}` };

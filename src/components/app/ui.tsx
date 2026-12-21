@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ASSETS, bySymbol } from "@/config/assets";
 import { explorerTx, shortAddress } from "@/config/brand";
+import { closedReason } from "@/config/contracts";
 import { CheckIcon, CopyIcon } from "@/components/site/Icons";
 import { explain } from "@/lib/client";
 
@@ -21,6 +22,16 @@ export function AssetPicker({ value, onChange, label, exclude, testid }: { value
       </div>
     </div>
   );
+}
+
+/** The plain reason why deposits and trades are closed; nothing while they are open. */
+export function Closed({ children }: { children?: React.ReactNode }) {
+  const why = closedReason();
+  return why ? (
+    <p className="ob-warn" data-testid="closed">
+      {why} {children}
+    </p>
+  ) : null;
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: React.ReactNode; children: React.ReactNode }) {

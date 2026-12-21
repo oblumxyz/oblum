@@ -8,8 +8,8 @@ Trade stock tokens on Robinhood Chain from a private balance. Notes only your ke
 
 This repository is the working code behind https://oblum.xyz.
 
-- **What runs today:** key creation and encrypted backup in the browser, the proof check on `/verify` (a real proof checked by the verifier code through a call to Robinhood Chain), prices and pool data read from the chain, and every page. The whole app has been run end to end on a local fork of Robinhood Chain.
-- **What is not open yet:** the contracts are written and tested but **not deployed**. Nothing can be deposited.
+- **What runs today:** key creation and encrypted backup in the browser, the proof check on `/verify` (a real proof checked by the verifier code through a call to Robinhood Chain), prices and pool data read from the chain, and every page. The contracts are live on Robinhood Chain since 21 December 2026 and their source is verified on Blockscout. The whole app has been run end to end on a local fork of the chain.
+- **What is not open yet:** deposits and trades. They open when the publisher, the program that approves deposits, is running; until then the site refuses both and says why (`PUBLISHER_LIVE` in `src/config/contracts.ts`). The team has made no deposit, trade or withdrawal on Robinhood Chain. The contracts have no such switch: a deposit made by calling them directly waits for the check and can be taken back by its exit address. Withdrawals and ragequit are never closed by the site.
 - **What stays public, always:** who deposited, who was paid, who sent each transaction, every amount and every time. Without a relayer your own wallet sends the trade, so it is visible; the relayer program is here, but nobody runs one yet. With few users, amounts and times can be enough to connect a deposit to a withdrawal.
 - **How money is checked on the way in:** the publisher looks at who paid for a deposit, and for a one-time address at everyone who sent tokens to it, against a list of blocked addresses. A list can miss somebody. The result of a trade needs no second check, because the contract refuses a fill more than 3% away from the Chainlink price and uses only one named Uniswap pool per asset.
 - **How funds can be lost:** a bug in the contracts or the proofs, losing both the browser data and the backup, or an issuer freezing or burning a stock token. Deposit limits start small for this reason.
@@ -21,13 +21,13 @@ This repository is the working code behind https://oblum.xyz.
 |---|---|
 | `src/app/` | Pages and API routes (Next.js App Router). |
 | `src/components/` | Interface: the home page drawings, the app, the proof check, the wallet dialog. |
-| `src/config/` | `brand.ts` (name, ticker, token address, links), `assets.ts` (tokens, feeds, limits), `contracts.ts` (addresses once deployed). |
+| `src/config/` | `brand.ts` (name, ticker, token address, links), `assets.ts` (tokens, feeds, limits), `contracts.ts` (addresses, and whether deposits are open). |
 | `src/lib/zk/`, `src/workers/` | Notes, recovery, trees and proofs. All of it runs in the browser. |
 | `src/lib/` | Orders, the RPC relay, event scan, rate limits, and the tests. |
 | `contracts/` | Solidity sources (`src/`), third-party sources (`vendor/`) and Foundry tests (`test/`). |
 | `keeper/` | Two programs an operator runs: the publisher that adds checked deposits, and the relayer. |
 | `e2e/` | The browser run against a local fork. |
-| `scripts/` | `verify-deployment`, the explorer kit, the contract artifact builder, brand images. |
+| `scripts/` | `verify-deployment`, the unsigned deploy plan, the explorer kit, the contract artifact builder, brand images. |
 | `public/` | Images, token and wallet logos, and the proving files. |
 
 ## Run the tests
@@ -52,15 +52,16 @@ The contract tests make real proofs with Node.js, so run `npm install` first. Th
 
 ### What was checked for this snapshot
 
-2026-12-18 (UTC), Node.js 25.8, forge 1.5.1, solc 0.8.28:
+2026-12-21 (UTC), Node.js 25.8.2, forge 1.5.1, solc 0.8.28:
 
-- `npm run typecheck` exit 0; `npm test` 60 pass / 0 fail; `npm run build` 26 routes.
+- `npm run typecheck` and `npm run lint` exit 0; `npm test` 63 pass / 0 fail (one of them compares ABIs with the compiled contracts and is skipped until `forge build` has run); `npm run build` completes.
 - `forge test` 61 passed: 43 unit and fuzz tests for the vault and swaps, 17 attempts to cheat (old prices, forced matching, copied deposits, outside money pushed in through a swap, unpaid relay fees), 1 invariant suite. All proofs in them are real.
-- Fork suite: 4 passed against the real tokens, Chainlink feeds and Uniswap pools. A private swap used 1.03 to 1.08 million gas.
-- Browser run on a local fork: 46 checks passed, from the deploy page to deposits, the publisher, trades, a matched pair, withdrawals, restore and ragequit. It also reads every request the browser makes and fails if one connects two of a visitor's notes, or a note with the wallet.
-- `verify-deployment` passed 44 checks against that local deployment.
+- Fork suite: 4 passed against the real tokens, Chainlink feeds and Uniswap pools.
+- Browser run on a local fork, with deposits open there: 45 checks passed, from the fifteen deploy transactions to deposits, the publisher, trades, a matched pair, withdrawals, restore and ragequit. It also reads every request the browser makes and fails if one connects two of a visitor's notes, or a note with the wallet.
+- `npm run verify-deployment` passed all 44 checks against the contracts on Robinhood Chain.
+- The built site against Robinhood Chain, in a browser with a test wallet: deposit, one-time address and trade are refused with the reason, no request reaches the wallet, and a proof made in the browser is accepted by the deployed verifier and refused after one number is changed.
 
-Not run: anything that sends a transaction on Robinhood Chain itself. The contracts are not deployed, and no relayer or publisher is running.
+Not run: a deposit, trade or withdrawal on Robinhood Chain itself. No relayer or publisher is running.
 
 ## Look at the site
 
@@ -74,25 +75,41 @@ Open http://localhost:7320. It works with no configuration: prices and the proof
 
 ## Contracts
 
+Robinhood Chain (4663), first deploy transaction in block 143299556, source verified on Blockscout.
+
 | Contract | What it does | Address |
 |---|---|---|
-| `OblumVault` | The way in and out, limits, the private set | not deployed yet |
-| `OblumPool` (seven, one per asset) | Holds the asset and checks the proofs | not deployed yet |
-| `OblumExecutor` | The shared account: swaps on Uniswap v3 and settles opposite orders | not deployed yet |
-| `OblumOneTimeFactory` | One deposit address per note | not deployed yet |
-| `OblumFeeRouter` | 50% burn sale, 25% insurance address, 25% treasury | not deployed yet |
-| `OblumTimelock` | Six hours before any change | not deployed yet |
-| `WithdrawalVerifier`, `CommitmentVerifier` | Published Privacy Pools verifiers | not deployed yet |
+| `OblumVault` | The way in and out, limits, the private set | [`0x663B94Ea661244eB05652D1446e08B1C91325fBA`](https://robinhoodchain.blockscout.com/address/0x663B94Ea661244eB05652D1446e08B1C91325fBA) |
+| `OblumPool`, USDG | Holds USDG and checks the proofs | [`0x0719957829Ea77730331Deb9d36b05C1FA4c5BaE`](https://robinhoodchain.blockscout.com/address/0x0719957829Ea77730331Deb9d36b05C1FA4c5BaE) |
+| `OblumPool`, WETH | Holds WETH and checks the proofs | [`0xB8155C4b6590446A462396cD0c14d156b4295760`](https://robinhoodchain.blockscout.com/address/0xB8155C4b6590446A462396cD0c14d156b4295760) |
+| `OblumPool`, NVDA | Holds NVDA and checks the proofs | [`0x7e237182F69b1675243EC8553b54507843d831a1`](https://robinhoodchain.blockscout.com/address/0x7e237182F69b1675243EC8553b54507843d831a1) |
+| `OblumPool`, META | Holds META and checks the proofs | [`0xc13d19f8AA4358017CE14fA0Ee7B07D096965D6C`](https://robinhoodchain.blockscout.com/address/0xc13d19f8AA4358017CE14fA0Ee7B07D096965D6C) |
+| `OblumPool`, CRCL | Holds CRCL and checks the proofs | [`0x229B1FD6086520507713a8E95b77B33f0f18f759`](https://robinhoodchain.blockscout.com/address/0x229B1FD6086520507713a8E95b77B33f0f18f759) |
+| `OblumPool`, AMZN | Holds AMZN and checks the proofs | [`0x5D07a708EC2f4A6C25AD13FA800aE5BeE80a6ffe`](https://robinhoodchain.blockscout.com/address/0x5D07a708EC2f4A6C25AD13FA800aE5BeE80a6ffe) |
+| `OblumPool`, SPCX | Holds SPCX and checks the proofs | [`0xdE6C72C22A4500BA7744e7B1eDfFd7094b351318`](https://robinhoodchain.blockscout.com/address/0xdE6C72C22A4500BA7744e7B1eDfFd7094b351318) |
+| `OblumExecutor` | The shared account: swaps on Uniswap v3 and settles opposite orders | [`0xbEC3d6D3FE1eaA9Ef72D42aa07AF795Abba2b47a`](https://robinhoodchain.blockscout.com/address/0xbEC3d6D3FE1eaA9Ef72D42aa07AF795Abba2b47a) |
+| `OblumOneTimeFactory` | One deposit address per note | [`0x817d37C47607a9C8e5b3d8c55f7b630c68b5B240`](https://robinhoodchain.blockscout.com/address/0x817d37C47607a9C8e5b3d8c55f7b630c68b5B240) |
+| `OblumFeeRouter` | 50% burn sale, 25% insurance address, 25% treasury | [`0xaE89BBCC1Ad9aD6047F3c033fF8783a32974Bd63`](https://robinhoodchain.blockscout.com/address/0xaE89BBCC1Ad9aD6047F3c033fF8783a32974Bd63) |
+| `OblumTimelock` | Six hours before any change, fixed | [`0xD563C10114847E82eF37597990b4e2178f1cB9b4`](https://robinhoodchain.blockscout.com/address/0xD563C10114847E82eF37597990b4e2178f1cB9b4) |
+| `WithdrawalVerifier` | Published Privacy Pools verifier for withdrawals and trades | [`0x03f0BdD1C376a21a6Fc9891CA7DADDB93a5d495f`](https://robinhoodchain.blockscout.com/address/0x03f0BdD1C376a21a6Fc9891CA7DADDB93a5d495f) |
+| `CommitmentVerifier` | Published Privacy Pools verifier for ragequit | [`0xd9DD33305B6741F6d38388200ABb123F3c39e296`](https://robinhoodchain.blockscout.com/address/0xd9DD33305B6741F6d38388200ABb123F3c39e296) |
 
-Who can do what: nobody can move funds out of a pool without a valid proof, and there is no pause and no upgrade. Through the timelock the owner can change limits, price sources, the list of contracts that may carry out orders, and the publisher, add assets, close deposits of an asset, and name the token for the burn once. The publisher can add deposits to the private set and cannot remove them. A note's owner can always leave with a ragequit, which is public. The fees (0.025% per trade, 0.5% when value leaves) are constants.
+| Role | Address |
+|---|---|
+| Owner, announces changes in the timelock | [`0xcd20ffa8140a6d26ffe6158c4930a9525c9ac40e`](https://robinhoodchain.blockscout.com/address/0xcd20ffa8140a6d26ffe6158c4930a9525c9ac40e) |
+| Publisher, adds deposits to the private set | [`0xdCD7A654bcEc3D8DC680A548F96686c60673c4fB`](https://robinhoodchain.blockscout.com/address/0xdCD7A654bcEc3D8DC680A548F96686c60673c4fB) |
+| Insurance, receives 25% of fees | [`0xfB8D990abe14ab66686B2d2BF79fDCdDb127cC84`](https://robinhoodchain.blockscout.com/address/0xfB8D990abe14ab66686B2d2BF79fDCdDb127cC84) |
+| Treasury, receives 25% of fees | [`0x43018D542414142990aBb1efa0Ed70D140C89240`](https://robinhoodchain.blockscout.com/address/0x43018D542414142990aBb1efa0Ed70D140C89240) |
+
+Who can do what: nobody can move funds out of a pool without a valid proof, and there is no pause and no upgrade. Through the timelock the owner can change limits, price sources, the list of contracts that may carry out orders, and the publisher, add assets, close deposits of an asset, and name the token for the burn once. Taking the executor off that list stops all trading; withdrawals and ragequit go on working. The owner role itself can be given to another address the same way. The six hours cannot be shortened by anyone. The publisher can add deposits to the private set and cannot remove them. A note's owner can always leave with a ragequit, which is public. The fees (0.025% per trade, 0.5% when value leaves) are constants.
 
 ## Verify a deployment
 
 ```
-npm run verify-deployment -- --config addresses.json
+npm run verify-deployment
 ```
 
-Leave out `--config` to check the addresses in `src/config/contracts.ts`. The script compares the bytecode on Robinhood Chain with the build in this repository, checks how the contracts are wired together and who holds which role, and prints PASS or FAIL for each line. `VERIFY_RPC_URL` points it at another RPC.
+It reads the addresses in `src/config/contracts.ts`; add `-- --config addresses.json` to check another deployment. The script compares the bytecode on Robinhood Chain with the build in this repository, checks how the contracts are wired together and who holds which role, and prints PASS or FAIL for each line. `VERIFY_RPC_URL` points it at another RPC.
 
 ## Add the network to your wallet
 
@@ -109,7 +126,7 @@ The site offers to add it when you connect.
 ## Data sources and limits
 
 - **Robinhood Chain RPC:** balances, events, proof checks. The server scans public events and gives every visitor the same list; your browser picks out your own notes, so the server is not asked which are yours.
-- **Chainlink feeds on Robinhood Chain:** prices. Stock feeds go quiet outside market hours. A price older than 25 hours is refused by the contract.
+- **Chainlink feeds on Robinhood Chain:** prices. Stock feeds stop for part of every weekend and on market holidays. A price older than 25 hours is refused by the contract, so trades in that stock stop until the next one. Withdrawing and ragequit need no price.
 - **Uniswap v3 pools:** the swap itself, and the pool price shown next to the feed.
 - **What the server can still see:** your IP address, and the one address you ask about when you press Check on a one-time address.
 - When a source does not answer, the page says so and shows no number.
@@ -132,9 +149,9 @@ $OBLUM is the OBLUM token on Robinhood Chain. Contract address: announced on htt
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` or `REDIS_URL` | Shared rate limits | https URL and token, or redis URL |
 | `TRUST_PROXY_HEADERS`, `TRUSTED_PROXY_HOPS`, `CLIENT_IP_HEADER` | Visitor address behind a proxy | `1`, whole number, header name |
 
-3. Contracts: run the site locally and open `/deploy` (it answers on localhost only). It sends fifteen transactions from your wallet and prints the addresses for `src/config/contracts.ts`. Then run `npm run verify-deployment`.
-4. Run the publisher (`npm run keeper`) and, if you want one, the relayer (`npm run relayer`). Both only report until you pass `-- --send`. Their settings are described at the top of the files in `keeper/`.
-5. Check `/` and `/api/health` (both 200) and `/deploy` (404 on a public host).
+3. Contracts: `npm run deploy-plan` writes the fifteen unsigned transactions for your account and your four roles; the options are at the top of `scripts/deploy-plan.mts`. It sends nothing. Send them in order with a tool you trust, for example `cast send`, and nothing else from that account in between. Put the addresses and the first block into `src/config/contracts.ts`, then run `npm run verify-deployment`.
+4. Run the publisher (`npm run keeper`) and, if you want one, the relayer (`npm run relayer`). Set `PUBLISHER_LIVE` to true once the publisher sends. Both only report until you pass `-- --send`. Their settings are described at the top of the files in `keeper/`.
+5. Check `/` and `/api/health` (both 200; `contractsDeployed` and `depositsOpen` show the state).
 
 ## Contributing
 
@@ -154,4 +171,4 @@ This project's original code is released under the [MIT License](LICENSE). Third
 - Fonts Newsreader, Archivo and Schibsted Grotesk, SIL Open Font License.
 - Wallet, token and company logos belong to their owners and only identify the wallet or the asset. OBLUM is not affiliated with them.
 
- The OBLUM name, logo and artwork belong to the project and are not licensed for reuse as a brand.
+The OBLUM name, logo and artwork belong to the project and are not licensed for reuse as a brand.

@@ -1,5 +1,5 @@
 /*
- * End to end on a local fork: deploy through /deploy, then deposit, check, trade, match, leave, ragequit, restore and verify through
+ * End to end on a local fork: deploy the plan of src/lib/deployPlan.ts, then deposit, check, trade, match, leave, ragequit, restore and verify through
  * the site, with real proofs made in the browser. It also records every request the browser makes and fails if one of them names two
  * of the visitor's private things, or one of them together with the visitor's wallet (see "private lookups" at the end).
  *
@@ -18,6 +18,8 @@ import { encodeFunctionData, type Hex } from "viem";
 import { ASSETS, bySymbol } from "@/config/assets";
 import { FACTORY_ABI, VAULT_ABI } from "@/lib/abi";
 import { oneTimeAddress } from "@/lib/app/onetime";
+import creation from "@/lib/contracts/creation.json";
+import { deployPlan } from "@/lib/deployPlan";
 import { poolEvents } from "@/lib/app/orders";
 import type { EventFeed } from "@/lib/server/events";
 import { unseal } from "@/lib/zk/backup";
@@ -133,18 +135,16 @@ const keeper = (args: string[]) =>
   execFileSync("npx", ["tsx", "keeper/associate.mts", ...args], { encoding: "utf8", env: { ...process.env, ...S.env, NODE_OPTIONS: "--conditions=react-server", OBLUM_BLOCKED_FILE: join(dir, "blocked.txt"), OBLUM_REVIEWED_FILE: join(dir, "reviewed.txt"), OBLUM_PUBLISHER_KEY_FILE: join(dir, "publisher.key"), OBLUM_WAIT_BLOCKS: "0" } });
 
 /* ---------- deploy ---------- */
-const boss = await visitor("deployer", S.deployer);
 await actAs(S.deployer, 100n);
-await connect(boss, "/deploy", "deploy-go");
-for (const k of ["owner", "publisher", "insurance", "treasury"]) await T(boss, `role-${k}`).fill(S.roles[k]);
-await T(boss, "deploy-go").click();
-const dep = await settled(boss, boss.page, 240_000);
-ok("fifteen deploy transactions through /deploy", dep.state === "done" && sent.deployer.length === 15, dep.line);
-const conf = JSON.parse(await T(boss, "deploy-config").innerText());
-ok("the addresses are the ones computed beforehand", JSON.stringify({ ...conf, deployBlock: 0 }) === JSON.stringify({ ...S.config, deployBlock: 0 }));
-const stepNames = ["Timelock", "FeeRouter", "Vault", "WithdrawalVerifier", "CommitmentVerifier", ...ASSETS.map((a) => `Pool ${a.symbol}`), "Executor", "Factory", "launch"];
-console.log("     deploy gas " + sent.deployer.map((s, i) => `${stepNames[i]} ${s.gas}`).join(", ") + `, total ${sent.deployer.reduce((t, s) => t + s.gas, 0)}`);
-await boss.ctx.close();
+const plan = deployPlan(creation, S.deployer, 0, S.roles);
+let gas = 0, landed = true;
+for (const x of plan.steps) {
+  const hash = await chain<string>("eth_sendTransaction", [{ from: S.deployer, ...(x.contract ? {} : { to: x.address }), data: x.data, gas: "0x989680" }]);
+  const r = (await mined(hash)) as { status: string; gasUsed: string; contractAddress?: string };
+  gas += Number(BigInt(r.gasUsed));
+  if (r.status !== "0x1" || (x.contract && r.contractAddress?.toLowerCase() !== x.address.toLowerCase())) landed = false;
+}
+ok("fifteen deploy transactions, each at the address computed beforehand", landed && plan.steps.length === 15 && plan.addresses.vault === S.config.vault, `gas ${gas}`);
 writeFileSync(join(dir, "config.json"), JSON.stringify(S.config));
 const check = execFileSync("node", ["scripts/verify-deployment.mjs", "--config", join(dir, "config.json")], { encoding: "utf8", env: { ...process.env, VERIFY_RPC_URL: S.env.NEXT_PUBLIC_ROBINHOOD_RPC_URL } });
 ok("verify-deployment passes on it", /Every check passed/.test(check), `${(check.match(/^PASS/gm) ?? []).length} checks`);

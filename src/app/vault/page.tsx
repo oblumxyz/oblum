@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import { Block, PageHero } from "@/components/site/PageHero";
 import { ASSETS } from "@/config/assets";
 import { explorerAddress } from "@/config/brand";
-import { CONTRACTS, contractsLive, poolOf } from "@/config/contracts";
+import { CONTRACTS, closedReason, contractsLive, poolOf } from "@/config/contracts";
 import { show } from "@/lib/app/amounts";
+import { STOCK_HOURS } from "@/lib/copy";
 import { age, usd8, utc } from "@/lib/format";
 import { getState, type State } from "@/lib/server/state";
 import { pageMeta } from "@/lib/seo";
@@ -14,7 +15,7 @@ export const metadata = pageMeta({ path: "/vault", title: "Vault | OBLUM", descr
 export default function VaultPage() {
   return (
     <>
-      <PageHero title={<>What the vault <em>holds</em></>} lede={contractsLive() ? "One pool per asset. Every number is read from Robinhood Chain when you open this page." : "One pool per asset. The contracts are not deployed, so every balance and every count is zero. The prices below are already read from the chain."} />
+      <PageHero title={<>What the vault <em>holds</em></>} lede={contractsLive() ? "One pool per asset. Every number is read from Robinhood Chain when you open this page. " + (closedReason() ?? "") : "One pool per asset. The contracts are not deployed, so every balance and every count is zero. The prices below are already read from the chain."} />
       <Suspense fallback={<p className="ob-wrap ob-body pt-16">Reading the chain…</p>}>
         <Numbers />
       </Suspense>
@@ -22,7 +23,8 @@ export default function VaultPage() {
   );
 }
 
-const whole = (v: string | null | undefined, d: number) => show(v ?? "0", d);
+/** Before the deploy a missing number is zero; after it, a number that could not be read is shown as missing. */
+const count = (live: boolean, v: number | undefined) => v ?? (live ? "n/a" : 0);
 
 async function Numbers() {
   const state = await getState().catch(() => null);
@@ -45,7 +47,7 @@ function Tables({ state }: { state: State }) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-reveal>
           {[
             ["Held by all pools, at Chainlink prices", usd8(usd)],
-            ["Notes in the private set", live ? String(state.vault?.labels ?? 0) : "0"],
+            ["Notes in the private set", live ? String(state.vault?.labels ?? "n/a") : "0"],
             ["OBLUM burned", live ? show(state.fees?.burned, 18) : "0"],
           ].map(([k, v]) => (
             <div key={k} className="ob-panel p-6">
@@ -71,11 +73,11 @@ function Tables({ state }: { state: State }) {
                 <div className="mt-6 grid grid-cols-2 gap-4">
                   <div>
                     <p className="ob-k">In the private set</p>
-                    <p className="ob-v mt-1">{s.counts?.inSet ?? 0}</p>
+                    <p className="ob-v mt-1">{count(live, s.counts?.inSet)}</p>
                   </div>
                   <div className="min-w-0">
                     <p className="ob-k">Held</p>
-                    <p className="ob-v mt-1 [overflow-wrap:anywhere]">{whole(s.held, a.decimals)}</p>
+                    <p className="ob-v mt-1 [overflow-wrap:anywhere]">{live ? show(s.held, a.decimals) : "0"}</p>
                   </div>
                 </div>
                 <div className="ob-bar mt-5" aria-label={`${full}% of the pool limit`}>
@@ -83,13 +85,13 @@ function Tables({ state }: { state: State }) {
                 </div>
                 <dl className="ob-lines mt-4">
                   {([
-                    ["Pool limit", `${s.cap ? whole(s.cap, a.decimals) : Number(a.cap).toLocaleString("en-US")} ${a.symbol}`],
-                    ["One deposit", `${s.min ? whole(s.min, a.decimals) : a.min} to ${s.max ? whole(s.max, a.decimals) : a.max}`],
-                    ["Deposits", s.counts?.deposits ?? 0],
-                    ["From how many senders", s.counts?.payers ?? 0],
-                    ["Made by trades", s.counts?.fromSwaps ?? 0],
-                    ["Waiting for the check", s.counts?.waiting ?? 0],
-                    ["Ragequits", s.counts?.ragequits ?? 0],
+                    ["Pool limit", `${s.cap ? show(s.cap, a.decimals) : Number(a.cap).toLocaleString("en-US")} ${a.symbol}`],
+                    ["One deposit", `${s.min ? show(s.min, a.decimals) : a.min} to ${s.max ? show(s.max, a.decimals) : a.max}`],
+                    ["Deposits", count(live, s.counts?.deposits)],
+                    ["From how many senders", count(live, s.counts?.payers)],
+                    ["Made by trades", count(live, s.counts?.fromSwaps)],
+                    ["Waiting for the check", count(live, s.counts?.waiting)],
+                    ["Ragequits", count(live, s.counts?.ragequits)],
                   ] as const).map(([k, v]) => (
                     <div key={k}>
                       <dt>{k}</dt>
@@ -113,7 +115,7 @@ function Tables({ state }: { state: State }) {
         </div>
       </Block>
       <Block title="The prices it checks trades against">
-        <p className="ob-body max-w-[820px]">Chainlink feeds on Robinhood Chain next to the Uniswap pools the trades go through. Stock feeds stop outside market hours; after 25 hours without an update a trade in that stock is refused.</p>
+        <p className="ob-body max-w-[820px]">Chainlink feeds on Robinhood Chain next to the Uniswap pools the trades go through. {STOCK_HOURS}</p>
         <div className="ob-panel mt-8" data-reveal>
           <dl className="ob-lines px-5 py-2 md:px-6" data-testid="prices">
             {rows.map(({ a, s }) => (

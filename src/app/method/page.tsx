@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Block, PageHero, Rows } from "@/components/site/PageHero";
 import { statusSentence } from "@/config/contracts";
+import { RELAYER_LIVE } from "@/lib/copy";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({ path: "/method", title: "Method | OBLUM", description: "How OBLUM notes, proofs, the shared account and matching work, what stays public, and how funds can be lost." });
@@ -24,7 +25,7 @@ export default function MethodPage() {
         <Rows
           items={[
             { title: "One account", body: "Uniswap only ever trades with the executor contract. It holds nothing between transactions." },
-            { title: "A price band", body: "A fill more than 3% away from the Chainlink price is refused, whatever the order says. The lower side protects the trader. The upper side keeps unchecked money out, because the result of a trade joins the private set at once. Only one named Uniswap pool per asset can be used. Prices older than 25 hours are refused as well." },
+            { title: "A price band", body: "A fill more than 3% away from the Chainlink price is refused, whatever the order says. The lower side protects the trader. The upper side keeps unchecked money out, because the result of a trade joins the private set at once. Only one named Uniswap pool per asset can be used. Prices older than 25 hours are refused as well, so stock trades stop for part of every weekend and on market holidays. Withdrawing and ragequit need no price." },
             { title: "Matching", body: "Two opposite orders can settle with each other at the Chainlink price, and only the difference goes to Uniswap. Both traders must have allowed it inside their proofs. The price must be under an hour old, the stock market open, and the pool's ten-minute average within 1%. On a quiet day that is often not the case, and the order simply swaps. The dollar feed moves only daily and is allowed to be 25 hours old." },
           ]}
         />
@@ -34,7 +35,7 @@ export default function MethodPage() {
           items={[
             { title: "Every deposit and every withdrawal", body: "Address, asset, amount and time." },
             { title: "Every trade", body: "Both assets, both amounts and the time, but not whose note paid." },
-            { title: "Who sent the transaction", body: "If your wallet sends the trade, your wallet is on it. A relayer hides that, and OBLUM does not run one yet. Without it, use a fresh wallet that never touched your deposits; whoever funds that wallet is visible as well." },
+            { title: "Who sent the transaction", body: "If your wallet sends the trade, your wallet is on it. " + (RELAYER_LIVE ? "The relayer the app offers hides that." : "A relayer hides that, and OBLUM does not run one yet.") + " Without it, use a fresh wallet that never touched your deposits; whoever funds that wallet is visible as well." },
             { title: "Patterns", body: <>Deposit 173.21 USDG and withdraw 172.34 an hour later and anyone can connect the two. Round amounts, time and a busy pool help. The number of notes in each pool is on the <Link className="ob-link" href="/vault">Vault page</Link>.</> },
           ]}
         />

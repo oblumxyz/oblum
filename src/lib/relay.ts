@@ -15,7 +15,6 @@ import { ERC20_ABI, ONE_TIME_ABI, POOL_ABI } from "@/lib/abi";
 export const MAX_CALLS = 20;
 export const MAX_GAS = 6_000_000;
 export const MAX_BODY = 60_000;
-export const MAX_LOCAL_BODY = 400_000;
 export const BUDGET = { units: 2_000, windowSec: 600, siteUnits: 40_000 };
 const MAX_CALL_DATA = 12_000;
 
@@ -55,8 +54,8 @@ export function checkRaw(raw: unknown): string | null {
   return "Only a ragequit, a rescue or a transfer signed by an exit key is forwarded.";
 }
 
-/** Checks a batch and returns its cost in units, or the reason it is refused. `local` allows the owner's deploy page. */
-export function checkBatch(calls: Call[], targets = readTargets(), local = false): { units: number } | { error: string } {
+/** Checks a batch and returns its cost in units, or the reason it is refused. */
+export function checkBatch(calls: Call[], targets = readTargets()): { units: number } | { error: string } {
   if (calls.length === 0 || calls.length > MAX_CALLS) return { error: `Between 1 and ${MAX_CALLS} calls per request.` };
   let units = 0;
   for (const c of calls) {
@@ -69,19 +68,16 @@ export function checkBatch(calls: Call[], targets = readTargets(), local = false
       const tx = params[0] as Record<string, unknown> | undefined;
       if (!tx || typeof tx !== "object") return { error: "A call is needed." };
       for (const k of Object.keys(tx)) if (!CALL_KEYS.has(k)) return { error: "Unsupported call field." };
-      const creating = local && tx.to === undefined && c.method === "eth_estimateGas";
       const to = typeof tx.to === "string" ? tx.to.toLowerCase() : "";
       const data = tx.data === undefined ? "0x" : tx.data;
       if (typeof data !== "string" || !HEX.test(data)) return { error: "Bad call data." };
-      if (!creating) {
-        if (!ADDRESS.test(to)) return { error: "A target address is needed." };
-        const rescue = c.method === "eth_estimateGas" && data.startsWith("0x4fdf5d1d") && data.length === 138;
-        const plain = c.method === "eth_estimateGas" && data === "0x";
-        if (!targets.has(to) && !rescue && !plain) return { error: "Target not served by this relay." };
-        if (data.length > MAX_CALL_DATA) return { error: "Call data too large." };
-        if (tx.value !== undefined && !plain && gasOf(tx.value) !== 0) return { error: "Value is not relayed." };
-        if (tx.gas !== undefined && gasOf(tx.gas) > MAX_GAS) return { error: "Gas above the relay cap." };
-      }
+      if (!ADDRESS.test(to)) return { error: "A target address is needed." };
+      const rescue = c.method === "eth_estimateGas" && data.startsWith("0x4fdf5d1d") && data.length === 138;
+      const plain = c.method === "eth_estimateGas" && data === "0x";
+      if (!targets.has(to) && !rescue && !plain) return { error: "Target not served by this relay." };
+      if (data.length > MAX_CALL_DATA) return { error: "Call data too large." };
+      if (tx.value !== undefined && !plain && gasOf(tx.value) !== 0) return { error: "Value is not relayed." };
+      if (tx.gas !== undefined && gasOf(tx.gas) > MAX_GAS) return { error: "Gas above the relay cap." };
       if (tx.from !== undefined && !(typeof tx.from === "string" && ADDRESS.test(tx.from))) return { error: "Bad sender." };
       if (params[1] !== undefined && !(typeof params[1] === "string" && BLOCK_TAG.test(params[1]))) return { error: "Unsupported block tag." };
     }
@@ -105,9 +101,9 @@ export type RelayDeps = {
 };
 
 /** The relay's whole decision, without I/O of its own: shape and price first, then the budget, and only then the RPC. */
-export async function runRelay(body: Call | Call[], deps: RelayDeps, local = false): Promise<{ status: number; body: unknown }> {
+export async function runRelay(body: Call | Call[], deps: RelayDeps): Promise<{ status: number; body: unknown }> {
   const calls = Array.isArray(body) ? body : [body];
-  const checked = checkBatch(calls, undefined, local);
+  const checked = checkBatch(calls);
   if ("error" in checked) return { status: 400, body: { error: checked.error } };
   const refused = await deps.charge(checked.units);
   if (refused) return { status: 429, body: { error: refused } };

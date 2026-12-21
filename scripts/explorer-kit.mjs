@@ -2,8 +2,8 @@
 // Writes the Blockscout verification kit: one standard JSON input per contract with the exact compiler settings of foundry.toml,
 // VERIFY.txt, and, when a deployment is given, the addresses and the constructor arguments.
 //   node scripts/explorer-kit.mjs --out <dir> [--solc <path>]                    before a deploy
-//   node scripts/explorer-kit.mjs --out <dir> --deploy <file> [--solc <path>]    after it; <file> is the JSON the deploy page prints
-//                                                                                 plus "deployer", "nonce" and "roles"
+//   node scripts/explorer-kit.mjs --out <dir> --deploy <file> [--solc <path>]    after it; <file> is the JSON that
+//                                                                                 scripts/deploy-plan.mts prints
 // With --solc every JSON is compiled and must give exactly the creation code in src/lib/contracts/creation.json.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -58,7 +58,7 @@ for (const [name, file] of Object.entries(FILES)) {
   }
   const steps = plan ? plan.filter((x) => x.contract === name) : [{ name, address: "(fill in after the deploy)", args: null }];
   for (const s of steps) {
-    const id = s.name.replace(" ", "-");
+    const id = s.name.replace(" ", "");
     let a = "none (leave empty)";
     if (s.args === null) a = /Verifier$/.test(name) ? a : `${id}.args.txt (written after the deploy)`;
     else if (s.args !== "0x") {

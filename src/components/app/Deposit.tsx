@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { encodeFunctionData, type Abi } from "viem";
 import { bySymbol } from "@/config/assets";
-import { CONTRACTS } from "@/config/contracts";
+import { CONTRACTS, assertOpen, depositsOpen } from "@/config/contracts";
 import { ERC20_ABI, FACTORY_ABI, ONE_TIME_ABI, VAULT_ABI } from "@/lib/abi";
 import { EXIT_FEE, exact, parseAmount, show } from "@/lib/app/amounts";
 import { freshFeed, poolEvents, sendFromKey } from "@/lib/app/orders";
@@ -11,7 +11,7 @@ import { factoryMatches, heldBy, oneTimeAddress } from "@/lib/app/onetime";
 import { read, waitForReceipt } from "@/lib/client";
 import { assertUnused, entrySecrets, exitAddress, exitKey } from "@/lib/zk/notes";
 import { useNotes } from "@/components/app/NotesProvider";
-import { Amount, AssetPicker, Copyable, Field, Lines, Status, useAction } from "@/components/app/ui";
+import { Amount, AssetPicker, Closed, Copyable, Field, Lines, Status, useAction } from "@/components/app/ui";
 import { useWallet } from "@/components/wallet/WalletProvider";
 
 type Hex = `0x${string}`;
@@ -43,6 +43,7 @@ export function Deposit() {
 
   const fromWallet = () =>
     run(async (say) => {
+      assertOpen();
       say("Choosing a fresh note number");
       const t = await take(() => w.address as Hex);
       let signed = false;
@@ -70,6 +71,7 @@ export function Deposit() {
 
   const makeAddress = () =>
     run(async (say) => {
+      assertOpen();
       say("Making an address for one note");
       if (!(await factoryMatches(CONTRACTS.factory))) throw new Error("The factory on the chain does not match this site's code, so no address is shown.");
       await take((i) => exitAddress(n.master!, BigInt(s!.scope!), i));
@@ -78,6 +80,7 @@ export function Deposit() {
 
   return (
     <div className="grid gap-6">
+      <Closed>Your keys and backup work now, and leaving is never closed.</Closed>
       <AssetPicker label="Asset" value={symbol} onChange={setSymbol} testid="dep-asset" />
       <div className="ob-tabs max-w-[420px]" role="tablist" aria-label="How to deposit">
         <button type="button" role="tab" aria-selected={way === "wallet"} onClick={() => setWay("wallet")}>
@@ -99,7 +102,7 @@ export function Deposit() {
               ["Public", "This wallet, the amount and the time"],
             ]}
           />
-          <button type="button" className="ob-pill main justify-self-start" disabled={busy || !fits || !w.onChain || s?.closed === true} onClick={fromWallet} data-testid="dep-go">
+          <button type="button" className="ob-pill main justify-self-start" disabled={busy || !depositsOpen() || !fits || !w.onChain || s?.closed === true} onClick={fromWallet} data-testid="dep-go">
             Deposit
           </button>
         </>
@@ -108,7 +111,7 @@ export function Deposit() {
           <p className="ob-body">
             A plain transfer from an exchange or any wallet is enough; nothing needs approval there. Send one transfer of {s?.min ? exact(BigInt(s.min), a.decimals) : "…"} to {s?.max ? exact(BigInt(s.max), a.decimals) : "…"} {symbol} on Robinhood Chain. The sender and the amount are public, and so is whoever opens the address.
           </p>
-          <button type="button" className="ob-pill main justify-self-start" disabled={busy || !s?.scope} onClick={makeAddress} data-testid="onetime-make">
+          <button type="button" className="ob-pill main justify-self-start" disabled={busy || !depositsOpen() || !s?.scope} onClick={makeAddress} data-testid="onetime-make">
             Make an address
           </button>
         </>
@@ -143,6 +146,7 @@ function OneTimeList({ symbol }: { symbol: string }) {
         </button>
       </div>
       {list.length === 0 ? <p className="ob-body mt-3">None open.</p> : <p className="mt-3 text-[13px] leading-[17px] text-[var(--color-muted)]">Check asks the chain about that one address. Its operator and this site&apos;s relay see the address and your IP, so leave time between two checks if they should not be connected.</p>}
+      {list.length && !depositsOpen() ? <p className="ob-warn mt-3">Do not send tokens to these addresses while deposits are closed. If one already holds some, Check shows a way to take them back.</p> : null}
       <ul className="ob-list mt-2">
         {list.map((i) => (
           <OneTimeRow key={`${symbol}${i}`} symbol={symbol} scope={S} index={i} />
@@ -173,6 +177,7 @@ function OneTimeRow({ symbol, scope, index }: { symbol: string; scope: bigint; i
     });
   const collect = () =>
     run(async (say) => {
+      assertOpen();
       say("Confirm in your wallet");
       const hash = await w.sendTransaction({ to: CONTRACTS.factory, data: encodeFunctionData({ abi: FACTORY_ABI, functionName: "collect", args }) });
       if (!(await waitForReceipt(hash)).ok) throw new Error("It failed on chain. The tokens are still on the address.");
@@ -199,7 +204,7 @@ function OneTimeRow({ symbol, scope, index }: { symbol: string; scope: bigint; i
         </button>
         {held ? (
           <>
-            <button type="button" className="ob-mini" disabled={busy || !w.onChain} onClick={collect} data-testid="onetime-collect">
+            <button type="button" className="ob-mini" disabled={busy || !depositsOpen() || !w.onChain} onClick={collect} data-testid="onetime-collect">
               Turn into a note with this wallet
             </button>
             <button type="button" className="ob-mini" disabled={busy || !w.onChain} onClick={rescue}>

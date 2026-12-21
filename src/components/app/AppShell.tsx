@@ -76,7 +76,7 @@ function Inner() {
           <p className="ob-k">Notes sharing each pool</p>
           <p className="mt-2 text-[13px] leading-[17px] text-[var(--color-muted)]">Your trade can be any of these. A small number hides little.</p>
           <div className="mt-3">
-            <Lines rows={ASSETS.map((a) => [a.symbol, <span key="v" data-testid={`set-${a.symbol}`}>{n.state?.live ? String(n.state.assets.find((x) => x.symbol === a.symbol)?.counts?.inSet ?? "n/a") : "0, not open"}</span>])} />
+            <Lines rows={ASSETS.map((a) => [a.symbol, <span key="v" data-testid={`set-${a.symbol}`}>{!n.state ? "n/a" : n.state.live ? String(n.state.assets.find((x) => x.symbol === a.symbol)?.counts?.inSet ?? "n/a") : "0, not open"}</span>])} />
           </div>
         </div>
         <div className="ob-panel p-5 md:p-6">

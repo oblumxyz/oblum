@@ -3,7 +3,7 @@ import { RpcError, rpc, rpcBatch } from "@/lib/feeds/rpc";
 import { readCapped } from "@/lib/guard";
 import { clientIp } from "@/lib/netkey";
 import { spend } from "@/lib/ratelimit";
-import { BUDGET, MAX_BODY, MAX_LOCAL_BODY, runRelay, type Call } from "@/lib/relay";
+import { BUDGET, MAX_BODY, runRelay, type Call } from "@/lib/relay";
 import { getStore } from "@/lib/server/store";
 import { publicError } from "@/lib/server/public-error";
 
@@ -14,14 +14,10 @@ export const dynamic = "force-dynamic";
  * first. A cost budget per network (IPv6 per /64) and a site-wide ceiling keep the RPC quota within its limits. Rules live in
  * src/lib/relay.ts; error text follows src/lib/feeds/rpc-errors.ts (fixed strings only, revert data as validated hex).
  */
-const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
-
 export async function POST(request: Request) {
-  const local = LOCAL_HOST.test(request.headers.get("host") ?? "");
-  const most = local ? MAX_LOCAL_BODY : MAX_BODY;
   const declared = Number(request.headers.get("content-length") ?? 0);
-  if (declared > most) return NextResponse.json({ error: "Request too large." }, { status: 413 });
-  const text = await readCapped(request, most).catch(() => "");
+  if (declared > MAX_BODY) return NextResponse.json({ error: "Request too large." }, { status: 413 });
+  const text = await readCapped(request, MAX_BODY).catch(() => "");
   if (text === null) return NextResponse.json({ error: "Request too large." }, { status: 413 });
   let body: Call | Call[];
   try {
@@ -52,7 +48,6 @@ export async function POST(request: Request) {
       },
       many: (calls) => rpcBatch<unknown>(calls),
     },
-    local,
   );
   return NextResponse.json(out.body, { status: out.status, headers: { "cache-control": "no-store" } });
 }

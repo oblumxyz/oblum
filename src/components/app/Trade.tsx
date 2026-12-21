@@ -3,15 +3,15 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Abi } from "viem";
 import { bySymbol } from "@/config/assets";
-import { CONTRACTS } from "@/config/contracts";
+import { CONTRACTS, assertOpen, depositsOpen } from "@/config/contracts";
 import { EXECUTOR_ABI } from "@/lib/abi";
 import { EXIT_FEE, TRADE_FEE, estimateOut, exact, parseAmount, pathOfSwap, show } from "@/lib/app/amounts";
 import { freshFeed, makeExit, makeSwap, poolEvents, relayerInfo, sendToRelayer, swapResult, tryCall, type RelayerInfo } from "@/lib/app/orders";
 import { read, waitForReceipt } from "@/lib/client";
-import { RELAYER_URL } from "@/lib/copy";
+import { RELAYER_URL, STOCK_HOURS } from "@/lib/copy";
 import { assertUnused, entrySecrets, exitAddress, open, type Note } from "@/lib/zk/notes";
 import { useNotes } from "@/components/app/NotesProvider";
-import { Amount, AssetPicker, Field, Lines, Status, logoOf, useAction } from "@/components/app/ui";
+import { Amount, AssetPicker, Closed, Field, Lines, Status, logoOf, useAction } from "@/components/app/ui";
 import { useWallet } from "@/components/wallet/WalletProvider";
 
 type Hex = `0x${string}`;
@@ -96,6 +96,7 @@ export function Trade() {
 
   const go = () =>
     run(async (say) => {
+      assertOpen();
       const master = n.master!;
       const scope = BigInt(n.state!.assets.find((x) => x.symbol === target)!.scope!);
       say("Choosing a fresh note number");
@@ -128,6 +129,7 @@ export function Trade() {
 
   return (
     <div className="grid gap-6">
+      <Closed />
       <NotePicker value={id} onChange={setId} />
       <Field label="Amount" hint={note ? `Up to ${exact(note.value, a!.decimals)} ${a!.symbol}. The rest stays yours as a change note.` : undefined}>
         <Amount value={text} onChange={setText} symbol={a?.symbol ?? ""} testid="trade-amount" max={note ? () => setText(exact(note.value, a!.decimals)) : undefined} />
@@ -149,8 +151,9 @@ export function Trade() {
           ["Public", "Both assets, both amounts, the time and the sender"],
         ]}
       />
+      <p className="ob-body" data-testid="stock-hours">{STOCK_HOURS}</p>
       <SenderNote relay={relay} on={viaRelay} set={setVia} />
-      <button type="button" className="ob-pill main justify-self-start" disabled={busy || !ready} onClick={go} data-testid="trade-go">
+      <button type="button" className="ob-pill main justify-self-start" disabled={busy || !depositsOpen() || !ready} onClick={go} data-testid="trade-go">
         Trade
       </button>
       <Status log={log} />

@@ -9,11 +9,12 @@
     "start": "next start -p 7320",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "NODE_OPTIONS=--conditions=react-server tsx --test src/lib/*.test.ts src/lib/feeds/*.test.ts src/lib/server/*.test.ts src/lib/zk/*.test.ts src/lib/app/*.test.ts",
+    "test": "NODE_OPTIONS=--conditions=react-server tsx --test src/config/*.test.ts src/lib/*.test.ts src/lib/feeds/*.test.ts src/lib/server/*.test.ts src/lib/zk/*.test.ts src/lib/app/*.test.ts",
     "contracts:artifacts": "node scripts/contracts-artifacts.mjs",
     "assets": "node scripts/make-assets.mjs",
     "keeper": "NODE_OPTIONS=--conditions=react-server tsx keeper/associate.mts",
     "relayer": "NODE_OPTIONS=--conditions=react-server tsx keeper/relayer.mts",
+    "deploy-plan": "tsx scripts/deploy-plan.mts",
     "verify-deployment": "node scripts/verify-deployment.mjs"
   },
   "dependencies": {

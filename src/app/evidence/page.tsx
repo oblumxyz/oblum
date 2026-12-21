@@ -19,13 +19,13 @@ export default function EvidencePage() {
   const live = contractsLive();
   const contracts = [
     ...CONTRACT_LIST.map((c) => ({ name: c.name as string, what: c.what, at: CONTRACTS[c.key] as string, sum: (sums as Record<string, string>)[c.name] })),
-    ...ASSETS.map((a, i) => ({ name: `OblumPool, ${a.symbol}`, what: `Holds the ${a.name} of every note.`, at: (CONTRACTS.pools[a.symbol] ?? "") as string, sum: i ? "" : sums.OblumPool })),
+    ...ASSETS.map((a, i) => ({ name: `OblumPool, ${a.symbol}`, what: `The pool for ${a.name} notes.`, at: (CONTRACTS.pools[a.symbol] ?? "") as string, sum: i ? "" : sums.OblumPool })),
   ];
   return (
     <>
       <PageHero title={<>Nothing to <em>take on trust</em></>} lede="Every address, file and source the site relies on, so you can compare them yourself." />
       <Block title="OBLUM's contracts">
-        <p className="ob-body max-w-[820px]">{live ? "Deployed on Robinhood Chain." : "Not deployed yet. The numbers below are the sha256 of the creation code in the repository; the deployed code can be compared with it later."}</p>
+        <p className="ob-body max-w-[820px]">{live ? "Live on Robinhood Chain since 21 December 2026, with the source verified on Blockscout. The numbers under the names are the sha256 of the creation code in the public repository. Its script, npm run verify-deployment, compares the code on the chain with it." : "Not deployed yet. The numbers below are the sha256 of the creation code in the repository; the deployed code can be compared with it later."}</p>
         <ul className="ob-list mt-6" data-testid="contracts">
           {contracts.map((c) => (
             <li key={c.name} className="grid grid-cols-1 gap-2 py-5 md:grid-cols-[340px_minmax(0,1fr)] md:gap-8">
@@ -42,7 +42,7 @@ export default function EvidencePage() {
         </ul>
       </Block>
       <Block title="Transactions by the team">
-        {EVIDENCE_TXS.length === 0 ? <p className="ob-body">None yet. The first real deposit, private swap and withdrawal will be listed here.</p> : null}
+        {EVIDENCE_TXS.length === 0 ? <p className="ob-body">None yet. No deposit, trade or withdrawal has been made by the team. The first ones will be listed here.</p> : null}
         <ul className="ob-list">
           {EVIDENCE_TXS.map((t) => (
             <li key={t.hash} className="grid gap-1 py-4">

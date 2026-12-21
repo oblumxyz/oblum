@@ -11,7 +11,7 @@ export const metadata = pageMeta({ path: "/verify", title: "Verify | OBLUM", des
 export default function VerifyPage() {
   return (
     <>
-      <PageHero title={<>Check it <em>yourself</em></>} lede="No wallet, no account. The verifier code on Robinhood Chain decides, and you can ask it yourself with the same numbers." />
+      <PageHero title={<>Check it <em>yourself</em></>} lede={contractsLive() ? "No wallet, no account. This site hands the proof to the deployed verifier contract on Robinhood Chain as a read and shows its answer. Nothing is sent or written, and you can ask the contract yourself with the same numbers." : "No wallet, no account. The verifier code on Robinhood Chain decides, and you can ask it yourself with the same numbers."} />
       <div className="ob-wrap pb-[120px] pt-6 md:pb-[200px] md:pt-10">
         <Suspense fallback={<p className="ob-body">Reading the chain…</p>}>
           <Panel />

@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   if (!p) return bad("This is not a Groth16 proof with 8 or 4 public signals.");
   try {
     const r = await checkProof(p.kind, p.proof);
-    return ok({ accepted: r.ok, circuit: p.kind, checkedBy: r.where }, 0);
+    return ok({ accepted: r.ok, circuit: p.kind, checkedBy: r.where, verifier: r.verifier }, 0);
   } catch (e) {
     return fail(e);
   }

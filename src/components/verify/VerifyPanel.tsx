@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { bySymbol } from "@/config/assets";
-import { explorerTx } from "@/config/brand";
+import { explorerAddress, explorerTx } from "@/config/brand";
+import { CONTRACTS } from "@/config/contracts";
 import { exact, show } from "@/lib/app/amounts";
 import { freshFeed } from "@/lib/app/orders";
 import type { TxCheck } from "@/lib/server/proofs";
@@ -28,7 +29,7 @@ export function VerifyPanel({ live, latest }: { live: boolean; latest: string | 
           </button>
         ))}
       </div>
-      <div className="mt-8">{tab === "tx" ? <TxTab live={live} latest={latest} /> : tab === "proof" ? <ProofTab /> : <ViewTab live={live} />}</div>
+      <div className="mt-8">{tab === "tx" ? <TxTab live={live} latest={latest} /> : tab === "proof" ? <ProofTab live={live} /> : <ViewTab live={live} />}</div>
     </div>
   );
 }
@@ -102,7 +103,7 @@ function TxTab({ live, latest }: { live: boolean; latest: string | null }) {
   );
 }
 
-function ProofTab() {
+function ProofTab({ live }: { live: boolean }) {
   const [text, setText] = useState("");
   const { log, run, busy } = useAction();
   const ask = async (p: unknown) => {
@@ -134,7 +135,7 @@ function ProofTab() {
     <div className="grid gap-6">
       <div>
         <h2 className="ob-h3">Make a proof, or paste one</h2>
-        <p className="ob-body mt-3 max-w-[760px]">The button makes a real ragequit proof about a made-up note, in this browser, with the published keys. It shows that the proof system works; it moves nothing and belongs to nobody. Withdrawal proofs copied from a transaction work too.</p>
+        <p className="ob-body mt-3 max-w-[760px]">The button makes a real ragequit proof about a made-up note, in this browser, with the published keys. It shows that the proof system works; it moves nothing and belongs to nobody.{live ? " The deployed verifier contract then answers it as a read: no transaction is sent, no gas is paid and nothing is written." : ""} Withdrawal proofs copied from a transaction work too.</p>
       </div>
       <div className="flex flex-wrap gap-2.5">
         <button type="button" className="ob-pill main" disabled={busy} onClick={make} data-testid="proof-make">
@@ -148,6 +149,18 @@ function ProofTab() {
         </button>
       </div>
       <Status log={log} />
+      {live ? (
+        <div className="grid gap-1.5" data-testid="verifiers">
+          {([["Ragequit proofs", CONTRACTS.commitmentVerifier], ["Withdrawal and trade proofs", CONTRACTS.withdrawalVerifier]] as const).map(([k, v]) => (
+            <p key={v} className="ob-body">
+              {k}:{" "}
+              <a className="ob-link ob-mono" href={explorerAddress(v)} target="_blank" rel="noreferrer">
+                {v}
+              </a>
+            </p>
+          ))}
+        </div>
+      ) : null}
       <textarea className="ob-field ob-mono min-h-[220px]" spellCheck={false} aria-label="Proof as JSON" placeholder='{"pA":[…],"pB":[…],"pC":[…],"pubSignals":[…]}' value={text} onChange={(e) => setText(e.target.value)} data-testid="proof-text" />
     </div>
   );

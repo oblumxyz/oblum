@@ -1,7 +1,7 @@
 import { ASSETS } from "@/config/assets";
 import { BRAND, CHAIN } from "@/config/brand";
-import { CONTRACTS, EVIDENCE_TXS, FEES, POSEIDON, TIMELOCK_HOURS, contractsLive } from "@/config/contracts";
-import { LIMITS } from "@/lib/copy";
+import { CONTRACTS, EVIDENCE_TXS, FEES, POSEIDON, TIMELOCK_HOURS, closedReason, contractsLive, depositsOpen } from "@/config/contracts";
+import { LIMITS, RELAYER_LIVE } from "@/lib/copy";
 import sums from "@/lib/contracts/sums.json";
 import { allowPublic, tooMany } from "@/lib/guard";
 import { publicError } from "@/lib/server/public-error";
@@ -23,10 +23,14 @@ export async function GET(request: Request) {
       what: BRAND.description,
       chain: { name: CHAIN.name, id: CHAIN.id },
       contracts: { deployed: contractsLive(), addresses: contractsLive() ? CONTRACTS : null, creationCodeSha256: sums, poseidonLibraries: POSEIDON },
+      depositsOpen: depositsOpen(),
+      closedReason: closedReason(),
+      relayerOffered: RELAYER_LIVE,
       assets: ASSETS.map((a) => ({ symbol: a.symbol, token: a.address, feed: a.feed, uniswapPool: a.pool || null })),
       circuits: ZK_FILES,
       fees: { tradePercent: FEES.tradeBps / 100, exitPercent: FEES.exitBps / 100, split: { burn: FEES.burnPct, insurance: FEES.insurancePct, treasury: FEES.treasuryPct } },
       timelockHours: TIMELOCK_HOURS,
+      timelockDelayFixed: true,
       state,
       evidenceTxs: EVIDENCE_TXS,
       limits: LIMITS,

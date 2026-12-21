@@ -1,5 +1,6 @@
 import { Block, PageHero, Rows } from "@/components/site/PageHero";
-import { contractsLive } from "@/config/contracts";
+import { EVIDENCE_TXS, contractsLive, depositsOpen } from "@/config/contracts";
+import { RELAYER_LIVE } from "@/lib/copy";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({ path: "/roadmap", title: "Roadmap | OBLUM", description: "What OBLUM has built, what comes next, and what is only planned." });
@@ -11,9 +12,9 @@ export default function RoadmapPage() {
       <Block title="Built">
         <Rows
           items={[
-            { title: "Contracts", body: `Seven pools, the vault, the shared account with matching, one-time addresses, fees with the burn sale, and the six-hour timelock. ${contractsLive() ? "On Robinhood Chain." : "Written and tested, not deployed."}` },
+            { title: "Contracts", body: `Seven pools, the vault, the shared account with matching, one-time addresses, fees with the burn sale, and the six-hour timelock. ${contractsLive() ? "Live on Robinhood Chain since 21 December 2026, source verified." : "Written and tested, not deployed."}` },
             { title: "The app", body: "Keys, backup, deposits, trades, withdrawals, ragequit, recovery from the chain, a basic viewing file. Proofs run in the browser." },
-            { title: "Verify", body: "Check any proof against the verifier code without a wallet." },
+            { title: "Verify", body: contractsLive() ? "Any proof can be checked by the verifier contracts on Robinhood Chain, without a wallet." : "Check any proof against the verifier code without a wallet." },
           ]}
         />
       </Block>
@@ -21,7 +22,9 @@ export default function RoadmapPage() {
         <Rows
           items={[
             ...(contractsLive() ? [] : [{ title: "Deployment", body: "With the launch limits shown on the Vault page, then the first real transactions by the team, listed under Evidence." }]),
-            { title: "A running relayer", body: "The program is written: it sends orders so that no wallet of yours appears, and looks for opposite orders. Nobody runs it yet, so the app does not offer it." },
+            ...(depositsOpen() ? [] : [{ title: "A running publisher", body: "The program that checks and approves deposits is written and tested. It is not running yet, and deposits and trades stay closed until it does." }]),
+            ...(contractsLive() && EVIDENCE_TXS.length === 0 ? [{ title: "The first real transactions", body: "A deposit, a private trade and a withdrawal by the team, listed under Evidence." }] : []),
+            ...(RELAYER_LIVE ? [] : [{ title: "A running relayer", body: "The program is written: it sends orders so that no wallet of yours appears, and looks for opposite orders. Nobody runs it yet, so the app does not offer it." }]),
           ]}
         />
       </Block>

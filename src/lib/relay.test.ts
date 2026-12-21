@@ -24,10 +24,9 @@ test("only the site's own targets and shapes pass", () => {
   assert.ok("error" in checkBatch(Array.from({ length: 21 }, () => call(A))));
 });
 
-test("contract creation is estimated for the local deploy page only", () => {
+test("contract creation is never relayed", () => {
   const create = [{ method: "eth_estimateGas", params: [{ from: DEAD, data: "0x6000" }] }];
   assert.ok("error" in checkBatch(create));
-  assert.ok("units" in checkBatch(create, undefined, true));
 });
 
 test("a signed transaction is forwarded only for an exit key's three actions", async () => {

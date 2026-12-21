@@ -7,7 +7,7 @@ import { Scene } from "@/components/home/Scene";
 import { StatusNote } from "@/components/home/StatusNote";
 import { ArrowDown, ArrowUpRight } from "@/components/site/Icons";
 import { ASSETS } from "@/config/assets";
-import { contractsLive } from "@/config/contracts";
+import { depositsOpen } from "@/config/contracts";
 import { HOME_DESCRIPTION, HOME_TITLE, pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({ path: "/", title: HOME_TITLE, description: HOME_DESCRIPTION });
@@ -23,7 +23,7 @@ const CARDS = [
 const NOTES = [
   { href: "/method#public", title: "What everyone can still see", body: "Who deposited, who was paid, who sent each transaction, how much and when. With few users, matching amounts and times can be enough to connect the two." },
   { href: "/method#losses", title: "How funds can be lost", body: "A bug in the contracts or the proofs, a lost backup, or an issuer freezing or burning a stock token. Deposit limits start small for this reason." },
-  { href: "/timelock", title: "What can be changed, and how slowly", body: "Every change to limits, price sources, the publisher or the processors waits six hours in public. Nobody can move funds out of a pool." },
+  { href: "/timelock", title: "What can be changed, and how slowly", body: "Every change to limits, price sources, the publisher or the processors waits six hours in public. Nobody can move funds out of a pool without a valid proof." },
 ];
 
 export default function Home() {
@@ -71,7 +71,7 @@ export default function Home() {
             OBLUM
           </span>
           <p className="ob-h2 mt-6" data-reveal>
-            OBLUM is a private balance for stock tokens on Robinhood Chain. Every trade goes out through one shared account, so the market sees that account instead of your wallet.
+            OBLUM is a private balance for stock tokens on Robinhood Chain. Trades go through one shared account, so Uniswap sees that account. The wallet that sends the transaction stays public.
           </p>
         </section>
 
@@ -198,7 +198,7 @@ export default function Home() {
           </div>
         </div>
       </section>
-      {contractsLive() ? null : <StatusNote />}
+      {depositsOpen() ? null : <StatusNote />}
     </>
   );
 }

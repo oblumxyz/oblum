@@ -15,7 +15,7 @@ export type Kind = "withdraw" | "commitment";
 const STAND_IN = "0x00000000000000000000000000000000000b1ab1";
 
 /** Asks the verifier contract. Before the deploy the same code is laid over an empty address for the length of the call. */
-export async function checkProof(kind: Kind, proof: Groth16): Promise<{ ok: boolean; where: "deployed" | "code" }> {
+export async function checkProof(kind: Kind, proof: Groth16): Promise<{ ok: boolean; where: "deployed" | "code"; verifier: string | null }> {
   const b = big(proof);
   const want = kind === "withdraw" ? 8 : 4;
   if (b.pubSignals.length !== want) throw new Error("shape");
@@ -24,10 +24,11 @@ export async function checkProof(kind: Kind, proof: Groth16): Promise<{ ok: bool
     : encodeFunctionData({ abi: COMMITMENT_VERIFIER_ABI, args: [b.pA, b.pB, b.pC, b.pubSignals as never] });
   const live = contractsLive();
   const code = kind === "withdraw" ? runtime.WithdrawalVerifier : runtime.CommitmentVerifier;
+  const verifier = kind === "withdraw" ? CONTRACTS.withdrawalVerifier : CONTRACTS.commitmentVerifier;
   const raw = live
-    ? await rpc<string>("eth_call", [{ to: kind === "withdraw" ? CONTRACTS.withdrawalVerifier : CONTRACTS.commitmentVerifier, data }, "latest"])
+    ? await rpc<string>("eth_call", [{ to: verifier, data }, "latest"])
     : await rpc<string>("eth_call", [{ to: STAND_IN, data }, "latest", { [STAND_IN]: { code } }]);
-  return { ok: BigInt(raw) === 1n, where: live ? "deployed" : "code" };
+  return { ok: BigInt(raw) === 1n, where: live ? "deployed" : "code", verifier: live ? verifier : null };
 }
 
 export const HEX_OR_DEC = /^(\d{1,78}|0x[0-9a-fA-F]{1,64})$/;

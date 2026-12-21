@@ -27,7 +27,7 @@ export const BRAND = {
   url: `https://${DOMAIN}`,
   tokenName: NAME,
   slogan:
-    "Trade stock tokens on Robinhood Chain from a private balance. OBLUM keeps your funds as notes only your keys can spend, and every trade goes out through one shared account, so the market sees that account instead of your wallet.",
+    "Trade stock tokens on Robinhood Chain from a private balance. OBLUM keeps your funds as notes only your keys can spend, and trades them through one shared account. Uniswap sees that account; the wallet that sends the transaction stays public.",
   tagline: "Stock tokens on Robinhood Chain, held as notes only your keys can spend and traded through one shared account.",
   category: "Private balance for stock tokens",
   chainName: "Robinhood Chain",

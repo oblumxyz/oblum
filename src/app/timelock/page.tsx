@@ -23,8 +23,9 @@ export default function TimelockPage() {
             { title: "Deposit limits", body: "Smallest and largest deposit and the limit of each pool." },
             { title: "New assets", body: "A new pool can be opened. An existing pool cannot be replaced." },
             { title: "Price sources", body: "Which Chainlink feed and Uniswap pool is used for a token. A wrong one could allow worse fills, within the minimum you sealed in your own proof." },
-            { title: "Processors", body: "Contracts allowed to carry out private orders. One can only touch a note whose owner named it inside a proof." },
+            { title: "Processors", body: "Contracts allowed to carry out private orders. One can only touch a note whose owner named it inside a proof. Taking the executor off this list stops all trading; withdrawals and ragequits go on working." },
             { title: "The publisher", body: "The account that adds checked deposits to the private set. It can add and never remove, and it cannot move funds. If it stops working, new deposits cannot become private, and they can still be taken back by ragequit." },
+            { title: "The owner", body: "The account that announces changes here. The role can be given to another address, or taken away, by a change that waits the same six hours." },
             { title: "Closing deposits of an asset", body: "For good. Withdrawals and ragequits go on working." },
             { title: "Naming the OBLUM token for the burn", body: "Once. The lowest price of a lot can be adjusted later." },
           ]}
