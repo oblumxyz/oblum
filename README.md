@@ -54,7 +54,7 @@ The contract tests make real proofs with Node.js, so run `npm install` first. Th
 
 2026-12-21 (UTC), Node.js 25.8.2, forge 1.5.1, solc 0.8.28:
 
-- `npm run typecheck` and `npm run lint` exit 0; `npm test` 63 pass / 0 fail (one of them compares ABIs with the compiled contracts and is skipped until `forge build` has run); `npm run build` completes.
+- `npm run typecheck` and `npm run lint` exit 0; `npm test` 64 pass / 0 fail (one of them compares ABIs with the compiled contracts and is skipped until `forge build` has run); `npm run build` completes.
 - `forge test` 61 passed: 43 unit and fuzz tests for the vault and swaps, 17 attempts to cheat (old prices, forced matching, copied deposits, outside money pushed in through a swap, unpaid relay fees), 1 invariant suite. All proofs in them are real.
 - Fork suite: 4 passed against the real tokens, Chainlink feeds and Uniswap pools.
 - Browser run on a local fork, with deposits open there: 45 checks passed, from the fifteen deploy transactions to deposits, the publisher, trades, a matched pair, withdrawals, restore and ragequit. It also reads every request the browser makes and fails if one connects two of a visitor's notes, or a note with the wallet.

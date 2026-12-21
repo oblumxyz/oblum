@@ -5,6 +5,7 @@ import { BRAND, isAddress } from "@/config/brand";
 import { CONTRACTS, contractsLive } from "@/config/contracts";
 import { ERC20_ABI, FEED_ABI, FEE_ABI, POOL_ABI, TIMELOCK_ABI, V3_POOL_ABI, VAULT_ABI } from "@/lib/abi";
 import { rpcBatch } from "@/lib/feeds/rpc";
+import { snapshot } from "@/lib/server/snapshot";
 import { allEvents, countsOf, shape } from "@/lib/server/events";
 
 /* One snapshot of everything the pages show, read in one go from the chain. Prices exist before the deploy; pool numbers after. */
@@ -64,15 +65,8 @@ export function poolPrice8(sqrt: bigint, tokenIsZero: boolean, decimals: number)
   return (tokenIsZero ? (q * whole * 100n) >> 192n : ((whole * 100n) << 192n) / q);
 }
 
-const FRESH_MS = 12_000;
-let last: { at: number; value: State } | null = null;
-let running: Promise<State> | null = null;
-
-export async function getState(): Promise<State> {
-  if (last && Date.now() - last.at < FRESH_MS) return last.value;
-  running ??= build().finally(() => (running = null));
-  return running;
-}
+/** Pages print when it was read (`at`). */
+export const getState = snapshot(build, 15_000, 120_000);
 
 async function build(): Promise<State> {
   const live = contractsLive();
@@ -122,6 +116,5 @@ async function build(): Promise<State> {
     delay: live && h[10] != null ? Number(h[10]) : null,
     token: isAddress(BRAND.ca) ? { supply: null } : null,
   };
-  last = { at: Date.now(), value };
   return value;
 }
